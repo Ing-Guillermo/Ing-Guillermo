@@ -1,7 +1,7 @@
 name: Update GitHub Metrics
 on:
   schedule:
-    - cron: "0 */12 * * *" # Se actualiza cada 12 horas
+    - cron: "0 */12 * * *"
   workflow_dispatch:
 
 jobs:
@@ -13,13 +13,17 @@ jobs:
       - uses: lowlighter/metrics@latest
         with:
           filename: github-metrics.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
-          base: header, repositories
+          token: ${{ secrets.METRICS_TOKEN }}
+          base: ""
           config_timezone: America/Mexico_City
-          template: classic
-          base_indepth: yes
-          plugin_lines: yes
-          plugin_languages: yes
-          plugin_languages_limit: 6
-          plugin_languages_colors: github
           config_display: large
+          plugin_isocalendar: yes
+          plugin_isocalendar_duration: half-year
+          plugin_languages: yes
+          plugin_languages_limit: 8
+          plugin_languages_sections: most-used
+          plugin_languages_indepth: yes
+          plugin_languages_colors: github
+          plugin_languages_details: percentage, bytes-size
+          plugin_achievements: yes
+          plugin_achievements_threshold: C
