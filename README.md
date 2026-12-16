@@ -39,16 +39,8 @@
 
 <br/>
 
-<div align="center">
-  <a href="https://linkedin.com/in/TU_USUARIO" target="_blank">
-    <img src="https://img.shields.io/badge/LINKEDIN-161B22?style=for-the-badge&logo=linkedin&logoColor=38BDF8" alt="LinkedIn" />
-  </a>
-  &nbsp;
-  <a href="mailto:tu.correo@ejemplo.com">
-    <img src="https://img.shields.io/badge/EMAIL-161B22?style=for-the-badge&logo=gmail&logoColor=10B981" alt="Email" />
-  </a>
-  &nbsp;
-  <a href="https://tu-portafolio.com" target="_blank">
-    <img src="https://img.shields.io/badge/PORTFOLIO-161B22?style=for-the-badge&logo=vercel&logoColor=F0F6FC" alt="Portfolio" />
-  </a>
-</div>
+<p align="center">
+  <a href="https://linkedin.com/in/TU_USUARIO" target="_blank"><img src="https://img.shields.io/badge/LINKEDIN-161B22?style=for-the-badge&logo=linkedin&logoColor=38BDF8" alt="LinkedIn" /></a>
+  <a href="mailto:tu.correo@ejemplo.com"><img src="https://img.shields.io/badge/EMAIL-161B22?style=for-the-badge&logo=gmail&logoColor=10B981" alt="Email" /></a>
+  <a href="https://tu-portafolio.com" target="_blank"><img src="https://img.shields.io/badge/PORTFOLIO-161B22?style=for-the-badge&logo=vercel&logoColor=F0F6FC" alt="Portfolio" /></a>
+</p>
