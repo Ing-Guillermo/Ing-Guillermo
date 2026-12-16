@@ -1,0 +1,51 @@
+<svg width="1200" height="260" viewBox="0 0 1200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#161B22" stroke-width="1" />
+    </pattern>
+    <linearGradient id="accent" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#10B981" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#0D1117" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect width="1200" height="260" rx="12" fill="#0D1117" />
+  <rect width="1200" height="260" rx="12" fill="url(#grid)" />
+  <rect x="0.5" y="0.5" width="1199" height="259" rx="11.5" stroke="#21262D" />
+
+  
+  <rect x="0" y="0" width="1200" height="2" fill="url(#accent)" />
+
+  
+  <rect x="56" y="64" width="4" height="132" rx="2" fill="#38BDF8" />
+  
+  
+  <text x="84" y="108" fill="#F0F6FC" font-family="-apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Helvetica, Arial, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.02em">
+    GUILLERMO JEREZ
+  </text>
+  <text x="84" y="144" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, &#39;SF Mono&#39;, Menlo, Consolas, monospace" font-size="18" letter-spacing="0.06em">
+    MULTIPLATFORM SOFTWARE DEVELOPER  //  SYSTEMS ENGINEERING
+  </text>
+
+  
+  <g transform="translate(84, 174)">
+    <rect width="112" height="26" rx="4" fill="#161B22" stroke="#30363D" />
+    <circle cx="14" cy="13" r="3.5" fill="#10B981" />
+    <text x="26" y="17" fill="#C9D1D9" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">AVAILABLE</text>
+
+    <rect x="124" y="0" width="136" height="26" rx="4" fill="#161B22" stroke="#30363D" />
+    <text x="138" y="17" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">FEDORA / LINUX</text>
+
+    <rect x="272" y="0" width="142" height="26" rx="4" fill="#161B22" stroke="#30363D" />
+    <text x="286" y="17" fill="#8B949E" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12">FULL-STACK &amp; IOT</text>
+  </g>
+
+  
+  <g opacity="0.35" stroke="#38BDF8" stroke-width="1.2">
+    <polygon points="1060,65 1120,100 1120,165 1060,200 1000,165 1000,100" fill="none" />
+    <polygon points="1060,88 1100,111 1100,154 1060,177 1020,154 1020,111" fill="none" stroke="#10B981" />
+    <circle cx="1060" cy="132" r="4" fill="#38BDF8" />
+  </g>
+</svg>
