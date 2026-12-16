@@ -6,7 +6,7 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="52%" valign="top">
       <h3>ARCHITECTURE &amp; FOCUS</h3>
       <p>
         Desarrollo de software multiplataforma enfocado en rendimiento, arquitectura limpia y sistemas escalables.
@@ -17,7 +17,7 @@
         <li><strong>Hardware &amp; Networks:</strong> Prototipado embebido con ESP32/Arduino y topologías de red.</li>
       </ul>
     </td>
-    <td width="50%" valign="top">
+    <td width="48%" valign="top">
       <h3>CORE STACK</h3>
       <p>
         <img src="https://skillicons.dev/icons?i=react,js,ts,html,css,bootstrap&theme=dark" alt="Frontend" /><br/>
