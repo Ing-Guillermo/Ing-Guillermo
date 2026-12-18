@@ -10,7 +10,7 @@
 
   "projects": [
     {
-      "show": true,
+      "show": false,
       "letter": "Q",
       "name": "ResQNote",
       "repo": "resqnote",
