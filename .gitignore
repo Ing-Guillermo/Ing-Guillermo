@@ -1,0 +1,6 @@
+# Local tool folders
+.serena/
+.playwright-mcp/
+.impeccable/
+node_modules/
+.DS_Store
