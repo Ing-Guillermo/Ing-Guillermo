@@ -10,9 +10,7 @@ I build complete products: mobile and web apps, the APIs behind them, the infras
 **Now:** building an English-learning app for Spanish speakers with Expo, NestJS, PostgreSQL and AI feedback on speaking and writing. **Open to opportunities:** the quickest way to reach me is [email](mailto:jerezbrocaguille@gmail.com).
 
 <!-- network-map:start -->
-## Network map
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/map-dark.svg"><img src="./assets/map-light.svg" width="100%" alt="Network map: 1 product and the 4 technologies they run on. ResQNote: Expo, React Native, Express, PostgreSQL."></picture>
 <!-- network-map:end -->
 
 ## Service report
@@ -23,20 +21,11 @@ I build complete products: mobile and web apps, the APIs behind them, the infras
 </picture>
 
 <!-- service-report:start -->
-<sub><b>434</b> commits · <b>151</b> pull requests merged · <b>63</b> active days · <b>12</b> repositories (11 private) in the last 12 months · TypeScript 79.6% · JavaScript 13.5%. Generated from the GitHub API on 18 Dec 2026.</sub>
+<sub><b>435</b> commits · <b>151</b> pull requests merged · <b>63</b> active days · <b>12</b> repositories (11 private) in the last 12 months · TypeScript 79.6% · JavaScript 13.5%. Generated from the GitHub API on 18 Dec 2026.</sub>
 <!-- service-report:end -->
 
 <!-- line-guide:start -->
-## Line guide
 
-Every line on the map, in the same order. The source code of these products is private; I am happy to walk you through any of it.
-
-<table>
-  <tr>
-    <td width="44" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/lines/q-dark.svg"><img src="./assets/lines/q-light.svg" width="32" alt="Q line"></picture></td>
-    <td valign="top"><b>ResQNote</b><br>Offline-first app for paramedics to record service data, with voice input and PDF reports.<br><sub>Expo · React Native · Express · PostgreSQL  +  WatermelonDB</sub></td>
-  </tr>
-</table>
 <!-- line-guide:end -->
 
 ## How I build
