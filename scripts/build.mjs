@@ -1,19 +1,22 @@
-// Builds the profile images.
+// Builds the profile images and the README blocks from profile.json and the GitHub API.
 //   node scripts/build.mjs            collect fresh stats, then render everything
 //   node scripts/build.mjs --offline  render from the committed snapshot only
 // The token comes from GH_TOKEN (the workflow passes the METRICS_TOKEN secret) or, locally,
 // from the GitHub CLI.
 import { execSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { collect } from './collect.mjs';
-import { ROOT, THEMES, LINES, STATIONS, contrast } from './lib.mjs';
-import { header, map, report, reportSummary, lineBullet, contactSign, mapBlock, lineGuideBlock } from './render.mjs';
+import { ROOT, THEMES, ALL_LINES, LINES, PROFILE, contrast } from './lib.mjs';
+import {
+  header, map, report, reportSummary, lineBullet, toolbox, contactSign, contactDetail, CONTACT_KINDS,
+  mapBlock, lineGuideBlock, toolboxBlock, contactBlock,
+} from './render.mjs';
+import { missingIcons } from './pictograms.mjs';
 
 const SNAPSHOT = join(ROOT, 'data', 'stats.json');
 const ASSETS = join(ROOT, 'assets');
 const README = join(ROOT, 'README.md');
-const CONTACT = { email: 'jerezbrocaguille@gmail.com' };
 
 function token() {
   if (process.env.GH_TOKEN) return process.env.GH_TOKEN;
@@ -29,27 +32,13 @@ function write(path, content) {
   writeFileSync(path, content);
 }
 
-// The map draws stations; the line guide lists them. A station named in a line's extras would
-// claim a stop the line is not drawn through.
-function checkLines() {
-  const stationNames = new Set(Object.values(STATIONS).flat());
-  for (const l of LINES) {
-    for (const s of l.stops) if (!STATIONS[s]) throw new Error(`${l.name}: unknown station "${s}".`);
-    for (const extra of l.also) {
-      if (stationNames.has(extra)) {
-        throw new Error(`${l.name}: "${extra}" is a map station; add it to the line's stops and route, not to also.`);
-      }
-    }
-  }
-}
-
 function checkContrast() {
   for (const t of Object.values(THEMES)) {
     const warn = (what, ratio, min) => ratio < min && console.warn(`contrast: ${what} on ${t.name} is ${ratio.toFixed(2)} (< ${min})`);
     warn('muted text', contrast(t.muted, t.ground), 4.5);
     warn('ink text', contrast(t.ink, t.ground), 4.5);
     warn('contact text', contrast(t.onContact, t.contact), 4.5);
-    for (const l of LINES) warn(`${l.name} line`, contrast(l[t.name], t.ground), 3);
+    for (const l of ALL_LINES) warn(`${l.name} line`, contrast(l[t.name], t.ground), 3);
   }
 }
 
@@ -81,6 +70,8 @@ function updateReadme(data) {
     'network-map': mapBlock(),
     'service-report': reportSummary(data),
     'line-guide': lineGuideBlock(),
+    toolbox: toolboxBlock(),
+    contact: contactBlock(),
   };
   let md = readFileSync(README, 'utf8');
   for (const [name, content] of Object.entries(blocks)) {
@@ -95,24 +86,38 @@ function updateReadme(data) {
 }
 
 const offline = process.argv.includes('--offline');
-checkLines();
 checkContrast();
 const data = await stats(offline);
 
 for (const theme of Object.keys(THEMES)) {
   write(join(ASSETS, `header-${theme}.svg`), header(theme));
-  write(join(ASSETS, `map-${theme}.svg`), map(theme));
   write(join(ASSETS, `report-${theme}.svg`), report(theme, data));
+  write(join(ASSETS, `toolbox-${theme}.svg`), toolbox(theme));
+  if (LINES.length) write(join(ASSETS, `map-${theme}.svg`), map(theme));
   for (const l of LINES) write(join(ASSETS, 'lines', `${l.id.toLowerCase()}-${theme}.svg`), lineBullet(l, theme));
 }
+
+// Images of hidden projects go, so the repository holds only what the profile shows.
+const keep = new Set(LINES.flatMap((l) => Object.keys(THEMES).map((theme) => `${l.id.toLowerCase()}-${theme}.svg`)));
+const linesDir = join(ASSETS, 'lines');
+if (existsSync(linesDir)) for (const f of readdirSync(linesDir)) if (!keep.has(f)) rmSync(join(linesDir, f));
+if (!LINES.length) for (const theme of Object.keys(THEMES)) rmSync(join(ASSETS, `map-${theme}.svg`), { force: true });
+
 // Contact signs sit inside links, where GitHub cannot swap themed images, so they have one
 // edition: dark teal with white type reads on both GitHub themes.
-write(join(ASSETS, 'contact', 'email.svg'), contactSign('email', 'Email', CONTACT.email, 'light'));
-write(join(ASSETS, 'contact', 'linkedin.svg'), contactSign('linkedin', 'LinkedIn', '', 'light'));
-write(join(ASSETS, 'contact', 'portfolio.svg'), contactSign('portfolio', 'Portfolio', '', 'light'));
+for (const { kind, title } of CONTACT_KINDS) {
+  write(join(ASSETS, 'contact', `${kind}.svg`), contactSign(kind, title, contactDetail(kind, PROFILE.contact[kind])));
+}
 updateReadme(data);
 
 console.log(
   `Rendered from ${offline ? 'snapshot' : 'GitHub'}: ${data.commits.total} commits, ${data.pullRequests.total} merged PRs, ` +
-    `${data.repositories.total} repositories (${data.repositories.private} private).`,
+    `${data.repositories.total} repositories (${data.repositories.private} private). ` +
+    `Projects shown: ${LINES.length ? LINES.map((l) => l.name).join(', ') : 'none'}.`,
 );
+const noMark = missingIcons();
+if (noMark.length) {
+  console.warn(`No logo vendored for: ${noMark.join(', ')}. Add one with: node scripts/vendor-icons.mjs <slug>`);
+}
+const pending = CONTACT_KINDS.filter(({ kind }) => !PROFILE.contact[kind]).map(({ title }) => title);
+if (pending.length) console.warn(`Contact signs without a link yet: ${pending.join(', ')} (set them in profile.json).`);

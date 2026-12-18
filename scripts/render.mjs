@@ -1,5 +1,9 @@
 // Renders every profile image, in a light (printed map) and a dark (backlit sign) edition.
-import { THEMES, LINES, lineById, svgDoc, text, label, bullet, esc, fmt, monthLabel, dayLabel, MONTHS, stackOf, technologyCount, mapDescription } from './lib.mjs';
+import {
+  THEMES, LINES, PROFILE, STATIONS, ZONES, stationNames, lineById, svgDoc, text, label, bullet, esc, fmt, measure,
+  monthLabel, dayLabel, MONTHS, stackOf, technologyCount, mapDescription,
+} from './lib.mjs';
+import { pictogram, iconFor, parseItem, githubMark } from './pictograms.mjs';
 
 const W = 1200;
 
@@ -8,13 +12,16 @@ const W = 1200;
 export function header(themeName) {
   const t = THEMES[themeName];
   const H = 400;
-  const bullets = LINES.map((l, i) => bullet(60 + i * 46, 80, 18, l, themeName)).join('');
+  // The bullets of the lines on the map; with none shown, the availability lamp takes their place.
+  const shown = LINES.slice(0, 17);
+  const bullets = shown.map((l, i) => bullet(60 + i * 46, 80, 18, l, themeName)).join('');
+  const lampX = shown.length ? 886 : 66;
   const body =
     `<clipPath id="c"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18"/></clipPath>` +
     `<rect x="0" y="0" width="${W}" height="16" fill="${t.band}" clip-path="url(#c)"/>` +
     bullets +
-    `<circle cx="886" cy="80" r="9" fill="${t.contact}"/>` +
-    text(906, 88, 'Open to opportunities', { size: 24, weight: 700, fill: t.ink }) +
+    `<circle cx="${lampX}" cy="80" r="9" fill="${t.contact}"/>` +
+    text(lampX + 20, 88, 'Open to opportunities', { size: 24, weight: 700, fill: t.ink }) +
     text(52, 214, 'Guillermo Jerez', { size: 116, weight: 800, fill: t.ink, spacing: '-2.6' }) +
     text(58, 274, 'Software Engineer', { size: 42, weight: 600, fill: t.ink, spacing: '-0.4' }) +
     `<rect x="58" y="310" width="${W - 116}" height="2" fill="${t.hair}"/>` +
@@ -35,129 +42,201 @@ export function header(themeName) {
 
 /* ------------------------------------------------------------------ the network map */
 
-// Lines are products; stops are the technologies each one runs on. Coordinates are laid out
-// by hand on a 14-unit lane grid with 45-degree transfers, like a schematic transit diagram.
-const ROUTES = {
-  Q: 'M194 100 L196 100 L252 156 L620 156 L700 236 L790 236',
-  G: 'M194 148 L210 148 L232 170 L330 170 L410 250 L952 250 A20 20 0 0 0 972 230 L972 64',
-  H: 'M194 196 L214 196 L226 184 L330 184 L410 264 L952 264 A34 34 0 0 0 986 230 L986 64',
-  F: 'M194 244 L200 244 L246 198 L330 198 L410 278 L952 278 A48 48 0 0 0 1000 230 L1000 64',
-  R: 'M194 292 L952 292 A62 62 0 0 0 1014 230 L1014 64',
-  N: 'M194 340 L214 340 L248 306 L947 306',
-  X: 'M194 420 L660 420 L760 320 L790 320',
-  V: 'M194 470 L624 470 L760 334 L806 334 L942 470 L1110 470',
+// The map is laid out from profile.json on every build, so showing or hiding a project redraws
+// it. Lines run east on parallel lanes, one per product, in profile order. Stations are columns
+// grouped into fare zones; each carries its pictogram and a name set at 45 degrees, like the
+// strip maps above train doors. Lines that share a station meet in an interchange capsule.
+const LANE = 40;
+const TILE = 34;
+const STATION_TYPE = { size: 20, weight: 700 };
+const stationLabel = (id) => {
+  const names = stationNames(id);
+  return names.length > 1 ? names : names[0];
 };
-const TERMINI = { Q: 100, G: 148, H: 196, F: 244, R: 292, N: 340, X: 420, V: 470 };
-// Line ends that are not inside an interchange: [x, y, orientation].
-const ENDS = [
-  ...Object.values(TERMINI).map((y) => [194, y, 'v']),
-  [947, 306, 'v'],
-  [1110, 470, 'v'],
-  ...[972, 986, 1000, 1014].map((x) => [x, 64, 'h']),
-];
 
-const INTERCHANGES = [
-  { name: ['Expo', 'React Native'], x: 300, y1: 156, y2: 198, lx: 286, ly: 134, anchor: 'start' },
-  { name: 'React', x: 300, y1: 292, y2: 306, lx: 286, ly: 342, anchor: 'start' },
-  { name: 'Astro', x: 440, y1: 250, y2: 306, lx: 440, ly: 228, anchor: 'middle' },
-  { name: 'NestJS', x: 510, y1: 250, y2: 306, lx: 510, ly: 342, anchor: 'middle' },
-  { name: 'PostgreSQL', x: 790, y1: 236, y2: 334, lx: 790, ly: 212, anchor: 'middle', major: true },
-  { name: 'Redis', x: 860, y1: 250, y2: 306, lx: 860, ly: 342, anchor: 'middle' },
-  { name: 'Docker', x: 922, y1: 250, y2: 306, lx: 922, ly: 228, anchor: 'middle' },
-  // Stops on the northbound platform branch: horizontal capsules across the vertical lanes.
-  { name: 'GitHub Actions', y: 192, x1: 972, x2: 1014, lx: 1036, ly: 200, anchor: 'start' },
-  { name: 'Terraform', y: 144, x1: 972, x2: 1014, lx: 1036, ly: 152, anchor: 'start' },
-  { name: 'OpenTelemetry', y: 96, x1: 972, x2: 1014, lx: 1036, ly: 104, anchor: 'start' },
-];
-
-// Single-line stops: a tick in the line's own colour, on the side where its name sits.
-const STOPS = [
-  { line: 'Q', name: 'Express', x: 570, y: 156, side: -1 },
-  { line: 'G', name: 'LLM APIs', x: 580, y: 250, side: -1 },
-  { line: 'X', name: 'Flutter', x: 300, y: 420, side: -1, anchor: 'start', lx: 286 },
-  { line: 'X', name: 'Supabase', x: 560, y: 420, side: -1 },
-  { line: 'V', name: 'Tailwind CSS', x: 300, y: 470, side: 1, anchor: 'start', lx: 286 },
-  { line: 'V', name: 'Django', x: 560, y: 470, side: 1 },
-  { line: 'V', name: 'Azure', x: 990, y: 470, side: 1 },
-  { line: 'V', name: 'Vercel', x: 1060, y: 470, side: 1 },
-];
-
-const ZONES = [
-  { name: 'Lines', x: 0, w: 200, shade: false },
-  { name: ['Zone 1', 'Interfaces'], x: 200, w: 275, shade: true },
-  { name: ['Zone 2', 'Services'], x: 475, w: 225, shade: false },
-  { name: ['Zone 3', 'Data'], x: 700, w: 180, shade: true },
-  { name: ['Zone 4', 'Platform'], x: 880, w: 320, shade: false },
-];
+function layoutColumns(used, zones, x0, right, widthOf) {
+  const place = (pitch) => {
+    let x = x0;
+    const xs = {};
+    const bands = [];
+    for (const z of zones) {
+      const inner = (z.stations.length - 1) * pitch;
+      const w = Math.max(inner + pitch, z.labelW + 34);
+      const first = x + (w - inner) / 2;
+      z.stations.forEach((id, i) => (xs[id] = first + i * pitch));
+      bands.push({ z, x, w });
+      x += w;
+    }
+    return { xs, bands, end: x };
+  };
+  // A name rises at 45 degrees from its column, so its run to the right is width / sqrt 2.
+  const fits = (pitch) => {
+    const p = place(pitch);
+    return p.end <= right && used.every((id) => p.xs[id] + widthOf(id) * Math.SQRT1_2 + 6 <= right);
+  };
+  let lo = 32;
+  let hi = 170;
+  if (!fits(lo)) console.warn('map: too many stations to fit their names; some may run past the frame.');
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return place(Math.floor(lo));
+}
 
 export function map(themeName) {
   const t = THEMES[themeName];
-  const H = 600;
-  const zones =
+  const lines = LINES;
+  const used = Object.keys(STATIONS).filter((id) => lines.some((l) => l.stops.includes(id)));
+  const labelW = Object.fromEntries(used.map((id) => [id, measure(stationLabel(id), STATION_TYPE.size, STATION_TYPE.weight)]));
+  const zones = ZONES.map((z, k) => ({ ...z, n: k + 1, stations: used.filter((id) => STATIONS[id].zone === z.id) }))
+    .filter((z) => z.stations.length)
+    .map((z) => ({ ...z, labelW: Math.max(measure(`ZONE ${z.n}`, 18, 700, 2.2), measure(z.name.toUpperCase(), 18, 700, 2.2)) }));
+
+  // Termini on the left: bullet and name, then the lines set off from a start bar.
+  const trackX = Math.max(190, Math.ceil(76 + Math.max(...lines.map((l) => measure(l.name, 22, 800))) + 22));
+  const RIGHT = W - 30;
+  const { xs, bands } = layoutColumns(used, zones, trackX + 30, RIGHT, (id) => labelW[id]);
+
+  const rise = Math.max(...used.map((id) => labelW[id])) * Math.SQRT1_2;
+  const tileY = Math.round(34 + rise + 12);
+  const lane0 = tileY + TILE + 46;
+  const laneY = (i) => lane0 + i * LANE;
+  const zoneY = laneY(lines.length - 1) + 60;
+  const legendY = zoneY + 24 + 62;
+  const H = legendY + 36;
+  const bandBottom = zoneY + 24 + 24;
+
+  const zonesSvg =
     `<clipPath id="c"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18"/></clipPath>` +
     `<g clip-path="url(#c)">` +
-    ZONES.filter((z) => z.shade)
-      .map((z) => `<rect x="${z.x}" y="0" width="${z.w}" height="${H}" fill="${t.zone}"/>`)
+    bands
+      .filter((b) => b.z.n % 2 === 1)
+      .map((b) => `<rect x="${b.x.toFixed(1)}" y="0" width="${b.w.toFixed(1)}" height="${bandBottom}" fill="${t.zone}"/>`)
       .join('') +
     `</g>` +
-    ZONES.map((z) => label(z.x + 20, 44, z.name, t.muted)).join('');
+    label(40, zoneY, 'Lines', t.muted) +
+    bands.map((b) => label(b.x + 17, zoneY, `Zone ${b.z.n}`, t.muted) + label(b.x + 17, zoneY + 24, b.z.name, t.muted)).join('');
 
-  const routes = LINES.map(
-    (l) =>
-      `<path d="${ROUTES[l.id]}" fill="none" stroke="${l[themeName]}" stroke-width="9" stroke-linejoin="round"/>`,
-  ).join('');
+  const stopsAt = (id) => lines.flatMap((l, i) => (l.stops.includes(id) ? [i] : []));
 
-  const ends = ENDS.map(([x, y, o]) => {
-    const color = Object.entries(ROUTES).find(([, d]) => d.includes(`${x} ${y}`))?.[0];
-    const c = color ? lineById[color][themeName] : t.ink;
-    return o === 'v'
-      ? `<rect x="${x - 4}" y="${y - 12}" width="8" height="24" fill="${c}"/>`
-      : `<rect x="${x - 12}" y="${y - 4}" width="24" height="8" fill="${c}"/>`;
-  }).join('');
+  // A hairline from each pictogram down to the deepest lane that stops there.
+  const guides = used
+    .map((id) => {
+      const y1 = tileY + TILE;
+      const y2 = laneY(Math.max(...stopsAt(id)));
+      return `<rect x="${(xs[id] - 1).toFixed(1)}" y="${y1}" width="2" height="${y2 - y1}" fill="${t.hair}"/>`;
+    })
+    .join('');
 
-  const termini = LINES.map(
-    (l) => bullet(50, TERMINI[l.id], 17, l, themeName) + text(76, TERMINI[l.id] + 8, l.name, { size: 22, weight: 800, fill: t.ink }),
-  ).join('');
+  const routes = lines
+    .map((l, i) => {
+      const y = laneY(i);
+      const end = xs[l.stops.at(-1)] + 26;
+      return (
+        `<path d="M${trackX} ${y} H${end.toFixed(1)}" fill="none" stroke="${l[themeName]}" stroke-width="9"/>` +
+        `<rect x="${trackX - 4}" y="${y - 12}" width="8" height="24" fill="${l[themeName]}"/>` +
+        `<rect x="${(end - 4).toFixed(1)}" y="${y - 12}" width="8" height="24" fill="${l[themeName]}"/>`
+      );
+    })
+    .join('');
 
-  const stops = STOPS.map((s) => {
-    const l = lineById[s.line];
-    const y1 = s.side < 0 ? s.y - 17 : s.y;
-    const tick = `<rect x="${s.x - 4}" y="${y1}" width="8" height="17" fill="${l[themeName]}"/>`;
-    const ly = s.side < 0 ? s.y - 26 : s.y + 42;
-    return tick + text(s.lx ?? s.x, ly, s.name, { size: 21, weight: 700, fill: t.ink, anchor: s.anchor ?? 'middle' });
-  }).join('');
+  const termini = lines
+    .map((l, i) => bullet(50, laneY(i), 17, l, themeName) + text(76, laneY(i) + 8, l.name, { size: 22, weight: 800, fill: t.ink }))
+    .join('');
 
-  const interchanges = INTERCHANGES.map((c) => {
-    const rect =
-      c.y1 !== undefined
-        ? `<rect x="${c.x - 13}" y="${c.y1 - 13}" width="26" height="${c.y2 - c.y1 + 26}" rx="13"`
-        : `<rect x="${c.x1 - 13}" y="${c.y - 13}" width="${c.x2 - c.x1 + 26}" height="26" rx="13"`;
-    return (
-      `${rect} fill="${t.capsule}" stroke="${t.ink}" stroke-width="4"/>` +
-      text(c.lx, c.ly, c.name, { size: c.major ? 26 : 21, weight: c.major ? 800 : 700, fill: t.ink, anchor: c.anchor })
-    );
-  }).join('');
+  // One line stopping: a tick in its colour. Several: a capsule over each run of adjacent lanes,
+  // with an ink connector between runs when a non-stopping lane sits between them.
+  const stations = used
+    .map((id) => {
+      const x = xs[id];
+      const at = stopsAt(id);
+      if (at.length === 1) {
+        const l = lines[at[0]];
+        return `<rect x="${(x - 4).toFixed(1)}" y="${laneY(at[0]) - 17}" width="8" height="17" fill="${l[themeName]}"/>`;
+      }
+      const runs = [];
+      for (const i of at) {
+        if (runs.length && runs.at(-1).at(-1) === i - 1) runs.at(-1).push(i);
+        else runs.push([i]);
+      }
+      const connectors = runs
+        .slice(1)
+        .map((r, k) => {
+          const y1 = laneY(runs[k].at(-1)) + 13;
+          const y2 = laneY(r[0]) - 13;
+          return `<rect x="${(x - 3).toFixed(1)}" y="${y1}" width="6" height="${y2 - y1}" fill="${t.ink}"/>`;
+        })
+        .join('');
+      const capsules = runs
+        .map((r) => {
+          const y1 = laneY(r[0]) - 13;
+          const h = laneY(r.at(-1)) - laneY(r[0]) + 26;
+          return `<rect x="${(x - 13).toFixed(1)}" y="${y1}" width="26" height="${h}" rx="13" fill="${t.capsule}" stroke="${t.ink}" stroke-width="4"/>`;
+        })
+        .join('');
+      return connectors + capsules;
+    })
+    .join('');
 
-  const legendY = 556;
+  const signs = used
+    .map((id) => {
+      const x = xs[id];
+      const name = stationLabel(id);
+      return (
+        pictogram(Math.round(x - TILE / 2), tileY, TILE, STATIONS[id].icon, themeName, [name].flat().join(' · ')) +
+        text(0, 0, name, {
+          ...STATION_TYPE,
+          fill: t.ink,
+          extra: ` transform="translate(${(x - 3).toFixed(1)} ${tileY - 11}) rotate(-45)"`,
+        })
+      );
+    })
+    .join('');
+
+  const products = lines.length === 1 ? '1 product' : `${lines.length} products`;
+  // The key lists only the symbols this map uses, set flush right.
+  const counts = used.map((id) => stopsAt(id).length);
+  const keys = [
+    counts.some((c) => c > 1) && {
+      w: 22,
+      name: 'Interchange',
+      draw: (x) => `<rect x="${x}" y="${legendY - 22}" width="22" height="40" rx="11" fill="${t.capsule}" stroke="${t.ink}" stroke-width="4"/>`,
+    },
+    counts.some((c) => c === 1) && {
+      w: 30,
+      name: 'Stop',
+      draw: (x) => `<rect x="${x}" y="${legendY - 4}" width="30" height="9" fill="${t.ink}"/><rect x="${x + 11}" y="${legendY - 21}" width="8" height="17" fill="${t.ink}"/>`,
+    },
+    {
+      w: 34,
+      name: 'End of line',
+      draw: (x) => `<rect x="${x}" y="${legendY - 4}" width="26" height="9" fill="${t.ink}"/><rect x="${x + 26}" y="${legendY - 12}" width="8" height="24" fill="${t.ink}"/>`,
+    },
+  ].filter(Boolean);
+  const keyType = { size: 19, weight: 600 };
+  let kx = W - 24 - keys.reduce((sum, k, i) => sum + k.w + 10 + measure(k.name, keyType.size, keyType.weight) + (i ? 34 : 0), 0);
   const legend =
-    text(40, legendY + 8, [`${LINES.length} products`, `${technologyCount()} technologies`, 'each stop is something the line runs on'], {
+    text(40, legendY + 8, [products, `${technologyCount()} technologies`, 'each stop is something the line runs on'], {
       size: 19,
       weight: 500,
       fill: t.muted,
     }) +
-    `<rect x="764" y="${legendY - 22}" width="22" height="40" rx="11" fill="${t.capsule}" stroke="${t.ink}" stroke-width="4"/>` +
-    text(796, legendY + 7, 'Interchange', { size: 19, weight: 600, fill: t.muted }) +
-    `<rect x="920" y="${legendY - 4}" width="30" height="9" fill="${t.ink}"/><rect x="931" y="${legendY - 21}" width="8" height="17" fill="${t.ink}"/>` +
-    text(960, legendY + 7, 'Stop', { size: 19, weight: 600, fill: t.muted }) +
-    `<rect x="1030" y="${legendY - 4}" width="26" height="9" fill="${t.ink}"/><rect x="1056" y="${legendY - 12}" width="8" height="24" fill="${t.ink}"/>` +
-    text(1074, legendY + 7, 'End of line', { size: 19, weight: 600, fill: t.muted });
+    keys
+      .map((k) => {
+        const out = k.draw(Math.round(kx)) + text(Math.round(kx + k.w + 10), legendY + 7, k.name, { ...keyType, fill: t.muted });
+        kx += k.w + 10 + measure(k.name, keyType.size, keyType.weight) + 34;
+        return out;
+      })
+      .join('');
 
   return svgDoc({
     width: W,
     height: H,
     theme: themeName,
     title: mapDescription(),
-    body: zones + `<g>${routes}</g>` + ends + termini + stops + interchanges + legend,
+    body: zonesSvg + guides + `<g>${routes}</g>` + termini + stations + signs + legend,
   });
 }
 
@@ -173,8 +252,21 @@ export function report(themeName, data) {
   const colW = 46;
   const barW = 30;
   const colX = (i) => colX0 + i * colW;
+  // Commits are coloured by the lines on the map; hidden projects fold into "other". With no
+  // line on the map the row draws plain ink bars like the others.
+  const shown = new Set(LINES.map((l) => l.id));
   const order = [...LINES.map((l) => l.id), 'other'];
   const colorOf = (id) => (id === 'other' ? t.other : lineById[id][themeName]);
+  const fold = (byLine) => {
+    const out = {};
+    for (const [id, v] of Object.entries(byLine)) {
+      const key = shown.has(id) ? id : 'other';
+      out[key] = (out[key] ?? 0) + v;
+    }
+    return out;
+  };
+  const commitSeries = data.commits.byMonth.map((m) => fold(m.byLine));
+  const stackCommits = shown.size > 0;
 
   const top =
     text(48, 66, 'Last 12 months', { size: 30, weight: 800, fill: t.ink, spacing: '-0.3' }) +
@@ -195,8 +287,8 @@ export function report(themeName, data) {
       name: 'Commits',
       note: 'on default branches',
       value: fmt(data.commits.total),
-      series: data.commits.byMonth.map((m) => m.byLine),
-      stacked: true,
+      series: stackCommits ? commitSeries : commitSeries.map((v) => Object.values(v).reduce((a, b) => a + b, 0)),
+      stacked: stackCommits,
     },
     { name: 'Pull requests', note: 'merged', value: fmt(data.pullRequests.total), series: data.pullRequests.byMonth },
     { name: 'Active days', note: 'days with at least one commit', value: fmt(data.activeDays.total), series: data.activeDays.byMonth },
@@ -247,7 +339,7 @@ export function report(themeName, data) {
 
     if (row.stacked) {
       // Commit colours follow the map's lines.
-      const used = order.filter((id) => data.commits.byMonth.some((m) => m.byLine[id]));
+      const used = order.filter((id) => commitSeries.some((v) => v[id]));
       let lx = 48;
       body += used
         .map((id) => {
@@ -329,26 +421,96 @@ export function lineBullet(line, themeName) {
   });
 }
 
+/* ------------------------------------------------------------------ the toolbox board */
+
+// Every technology in profile.json's toolbox, one row of pictograms per group, flowing like the
+// list of connections on a station's information board.
+const BOARD = { tile: 40, x0: 262, row: 62, gap: 38, name: { size: 21, weight: 600 }, note: { size: 18, weight: 500 } };
+
+export function toolbox(themeName) {
+  const t = THEMES[themeName];
+  const right = W - 48;
+  let y = 38;
+  let body = '';
+  PROFILE.toolbox.forEach((g, gi) => {
+    if (gi) {
+      body += `<rect x="48" y="${y}" width="${W - 96}" height="2" fill="${t.hair}"/>`;
+      y += 28;
+    }
+    const top = y;
+    let x = BOARD.x0;
+    let row = 0;
+    for (const item of g.items) {
+      const { name, note } = parseItem(item);
+      const nameW = measure(name, BOARD.name.size, BOARD.name.weight);
+      const noteW = note ? 9 + measure(note, BOARD.note.size, BOARD.note.weight) : 0;
+      const w = BOARD.tile + 13 + nameW + noteW;
+      if (x > BOARD.x0 && x + w > right) {
+        row += 1;
+        x = BOARD.x0;
+      }
+      const ry = top + row * BOARD.row;
+      const base = ry + BOARD.tile / 2 + 7;
+      body +=
+        pictogram(x, ry, BOARD.tile, iconFor(name), themeName, name) +
+        text(x + BOARD.tile + 13, base, name, { ...BOARD.name, fill: t.ink }) +
+        (note ? text(x + BOARD.tile + 13 + nameW + 9, base, note, { ...BOARD.note, fill: t.muted }) : '');
+      x += w + BOARD.gap;
+    }
+    body += label(48, top + BOARD.tile / 2 + 7, g.group, t.muted);
+    y = top + row * BOARD.row + BOARD.tile + 28;
+  });
+  const H = y + 10;
+  return svgDoc({ width: W, height: H, theme: themeName, title: toolboxText(), body });
+}
+
+export const toolboxText = () => `Toolbox. ${PROFILE.toolbox.map((g) => `${g.group}: ${g.items.join(', ')}.`).join(' ')}`;
+
 /* ------------------------------------------------------------------ contact signs */
 
 const ICONS = {
-  // Envelope, chain link and arrow, drawn at 28 units in one 3-unit stroke.
+  // Envelope, LinkedIn mark and globe, drawn at 28 units in one 3-unit stroke.
   email: '<rect x="1.5" y="5" width="25" height="18" rx="2.5"/><path d="M2.5 7 L14 15.5 L25.5 7"/>',
   linkedin: '<rect x="1.5" y="1.5" width="25" height="25" rx="4"/><path d="M8 12 V21 M8 7.5 V7.6 M13 21 V12 M13 15.5 C13 12 20 11 20 15.5 V21"/>',
   portfolio: '<circle cx="14" cy="14" r="12.5"/><path d="M1.5 14 H26.5 M14 1.5 C7 8 7 20 14 26.5 M14 1.5 C21 8 21 20 14 26.5"/>',
 };
 
-export function contactSign(kind, title, detail, themeName) {
-  const t = THEMES[themeName];
-  const width = detail ? 560 : 300;
+export const CONTACT_KINDS = [
+  { kind: 'email', title: 'Email' },
+  { kind: 'linkedin', title: 'LinkedIn' },
+  { kind: 'github', title: 'GitHub' },
+  { kind: 'portfolio', title: 'Portfolio' },
+];
+
+// What the sign says under its title: the address, without the scheme.
+export function contactDetail(kind, value) {
+  if (!value) return '';
+  const plain = kind === 'email' ? value : value.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+  if (measure(plain, 21, 600) <= 420) return plain;
+  let cut = plain;
+  while (cut.length > 1 && measure(`${cut}…`, 21, 600) > 420) cut = cut.slice(0, -1);
+  return `${cut}…`;
+}
+
+// All four signs share one width so they sit in a tidy grid. A sign without a link yet keeps
+// its place, with no detail and no arrow.
+export function contactSign(kind, title, detail) {
+  const t = THEMES.light;
+  const width = 560;
   const H = 80;
+  const icon =
+    kind === 'github'
+      ? githubMark(26, 26, 28, t.onContact)
+      : `<g transform="translate(26 26)" fill="none" stroke="${t.onContact}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</g>`;
   const body =
     `<rect x="0" y="0" width="${width}" height="${H}" rx="16" fill="${t.contact}"/>` +
-    `<g transform="translate(26 26)" fill="none" stroke="${t.onContact}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</g>` +
+    icon +
     text(74, detail ? 37 : 50, title, { size: 26, weight: 800, fill: t.onContact }) +
-    (detail ? text(74, 64, detail, { size: 21, weight: 600, fill: t.onContact }) : '') +
-    `<path d="M${width - 52} 40 H${width - 26} M${width - 37} 29 L${width - 26} 40 L${width - 37} 51" fill="none" stroke="${t.onContact}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return svgDoc({ width, height: H, theme: themeName, frame: false, title: detail ? `${title}: ${detail}` : title, body });
+    (detail
+      ? text(74, 64, detail, { size: 21, weight: 600, fill: t.onContact }) +
+        `<path d="M${width - 52} 40 H${width - 26} M${width - 37} 29 L${width - 26} 40 L${width - 37} 51" fill="none" stroke="${t.onContact}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
+      : '');
+  return svgDoc({ width, height: H, theme: 'light', frame: false, title: detail ? `${title}: ${detail}` : title, body });
 }
 
 /* ------------------------------------------------------------------ README blocks */
@@ -357,11 +519,14 @@ const themed = (base, attrs) =>
   `<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/${base}-dark.svg">` +
   `<img src="./assets/${base}-light.svg" ${attrs}></picture>`;
 
+// Sections about projects exist only while at least one project is shown.
 export function mapBlock() {
-  return themed('map', `width="100%" alt="${esc(mapDescription())}"`);
+  if (!LINES.length) return '';
+  return `## Network map\n\n${themed('map', `width="100%" alt="${esc(mapDescription())}"`)}`;
 }
 
 export function lineGuideBlock() {
+  if (!LINES.length) return '';
   const rows = LINES.map((l) => {
     const name = `<b>${esc(l.name)}</b>${l.team ? ' <sub>team project</sub>' : ''}`;
     const stack = `<sub>${stackOf(l).map(esc).join(' · ')}${l.also.length ? `  +  ${l.also.map(esc).join(' · ')}` : ''}</sub>`;
@@ -372,5 +537,25 @@ export function lineGuideBlock() {
       `  </tr>`
     );
   }).join('\n');
-  return `<table>\n${rows}\n</table>`;
+  const intro = `Every line on the map, in the same order. The source code of these products is private; I am happy to walk you through any of it.`;
+  return `## Line guide\n\n${intro}\n\n<table>\n${rows}\n</table>`;
+}
+
+export function toolboxBlock() {
+  const list = PROFILE.toolbox.map((g) => `- **${esc(g.group)}:** ${g.items.map(esc).join(', ')}`).join('\n');
+  return (
+    `${themed('toolbox', `width="100%" alt="${esc(toolboxText())}"`)}\n\n` +
+    `<details>\n<summary>Toolbox as text</summary>\n\n${list}\n\n</details>`
+  );
+}
+
+export function contactBlock() {
+  const { contact } = PROFILE;
+  const href = { email: contact.email && `mailto:${contact.email}`, linkedin: contact.linkedin, github: contact.github, portfolio: contact.portfolio };
+  return CONTACT_KINDS.map(({ kind, title }) => {
+    const detail = contactDetail(kind, contact[kind]);
+    const alt = detail ? `${title}: ${detail}` : title;
+    // A sign still waiting for its link points at this section instead of a dead URL.
+    return `<a href="${esc(href[kind] || '#contact')}"><img src="./assets/contact/${kind}.svg" height="56" alt="${esc(alt)}"></a>`;
+  }).join('\n');
 }

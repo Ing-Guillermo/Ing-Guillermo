@@ -35,101 +35,139 @@ export const THEMES = {
   },
 };
 
-// Every station on the network map, as the technologies it stands for.
+// The map's fare zones, left to right: the layers of a product, from what people touch to
+// what it runs on.
+export const ZONES = [
+  { id: 'interfaces', name: 'Interfaces' },
+  { id: 'services', name: 'Services' },
+  { id: 'data', name: 'Data' },
+  { id: 'platform', name: 'Platform' },
+];
+
+// Every station a line can stop at, in map order within its zone. A project's "stack" in
+// profile.json names these by id or by name. `icon` is a Simple Icons slug or a drawn glyph.
 export const STATIONS = {
-  expo: ['Expo', 'React Native'],
-  react: ['React'],
-  astro: ['Astro'],
-  flutter: ['Flutter'],
-  tailwind: ['Tailwind CSS'],
-  nest: ['NestJS'],
-  express: ['Express'],
-  django: ['Django'],
-  supabase: ['Supabase'],
-  llm: ['LLM APIs'],
-  pg: ['PostgreSQL'],
-  redis: ['Redis'],
-  docker: ['Docker'],
-  gha: ['GitHub Actions'],
-  tf: ['Terraform'],
-  otel: ['OpenTelemetry'],
-  azure: ['Azure'],
-  vercel: ['Vercel'],
+  expo: { name: ['Expo', 'React Native'], zone: 'interfaces', icon: 'expo' },
+  react: { name: 'React', zone: 'interfaces', icon: 'react' },
+  flutter: { name: 'Flutter', zone: 'interfaces', icon: 'flutter' },
+  astro: { name: 'Astro', zone: 'interfaces', icon: 'astro' },
+  tailwind: { name: 'Tailwind CSS', zone: 'interfaces', icon: 'tailwindcss' },
+  nestjs: { name: 'NestJS', zone: 'services', icon: 'nestjs' },
+  express: { name: 'Express', zone: 'services', icon: 'express' },
+  django: { name: 'Django', zone: 'services', icon: 'django' },
+  supabase: { name: 'Supabase', zone: 'services', icon: 'supabase' },
+  'llm-apis': { name: 'LLM APIs', zone: 'services', icon: 'glyph:chat' },
+  postgresql: { name: 'PostgreSQL', zone: 'data', icon: 'postgresql' },
+  redis: { name: 'Redis', zone: 'data', icon: 'redis' },
+  docker: { name: 'Docker', zone: 'platform', icon: 'docker' },
+  'github-actions': { name: 'GitHub Actions', zone: 'platform', icon: 'githubactions' },
+  terraform: { name: 'Terraform', zone: 'platform', icon: 'terraform' },
+  opentelemetry: { name: 'OpenTelemetry', zone: 'platform', icon: 'opentelemetry' },
+  azure: { name: 'Azure', zone: 'platform', icon: 'glyph:cloud' },
+  vercel: { name: 'Vercel', zone: 'platform', icon: 'vercel' },
 };
+
+export const stationNames = (id) => [STATIONS[id].name].flat();
+
+const squash = (s) => s.toLowerCase().replace(/[^a-z0-9+#]/g, '');
+const stationIndex = new Map(
+  Object.entries(STATIONS).flatMap(([id, s]) => [[squash(id), id], ...stationNames(id).map((n) => [squash(n), id])]),
+);
+
+/* ------------------------------------------------------------------ profile.json */
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+// profile.json is the one file to edit: contact links, which projects are on the map, and the
+// toolbox. Everything is checked here so a typo fails the build with a message, not a bad image.
+function loadProfile() {
+  const file = join(ROOT, 'profile.json');
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`profile.json is not valid JSON: ${e.message}`);
+  }
+  const fail = (msg) => {
+    throw new Error(`profile.json: ${msg}`);
+  };
+  const contact = raw.contact ?? {};
+  for (const key of ['email', 'linkedin', 'github', 'portfolio']) {
+    const v = contact[key] ?? '';
+    if (typeof v !== 'string') fail(`contact.${key} must be a string.`);
+    if (v && key !== 'email' && !/^https:\/\/[^\s"<>]+$/.test(v)) fail(`contact.${key} must be a full https:// URL.`);
+    if (v && key === 'email' && !/^[^\s@"<>]+@[^\s@"<>]+\.[^\s@"<>]+$/.test(v)) fail('contact.email is not an email address.');
+  }
+
+  const seen = new Set();
+  const projects = (raw.projects ?? []).map((p, i) => {
+    const where = `projects[${i}]${p?.name ? ` (${p.name})` : ''}`;
+    if (typeof p.show !== 'boolean') fail(`${where}: "show" must be true or false.`);
+    if (!/^[A-Z0-9]$/.test(p.letter ?? '')) fail(`${where}: "letter" must be one capital letter or digit.`);
+    if (seen.has(p.letter)) fail(`${where}: letter ${p.letter} is already used by another project.`);
+    seen.add(p.letter);
+    for (const k of ['name', 'repo', 'description']) if (typeof p[k] !== 'string' || !p[k].trim()) fail(`${where}: "${k}" is required.`);
+    if (!HEX.test(p.color?.light ?? '') || !HEX.test(p.color?.dark ?? '')) fail(`${where}: "color" needs "light" and "dark" as #RRGGBB.`);
+    const stops = (p.stack ?? []).map((s) => {
+      const id = stationIndex.get(squash(String(s)));
+      if (!id) fail(`${where}: "${s}" is not a map station. Stations: ${Object.keys(STATIONS).join(', ')}.`);
+      return id;
+    });
+    if (!stops.length) fail(`${where}: "stack" needs at least one map station.`);
+    const extras = p.extras ?? [];
+    for (const e of extras) {
+      if (stationIndex.has(squash(String(e)))) fail(`${where}: "${e}" is a map station; put it in "stack", not "extras".`);
+    }
+    return {
+      id: p.letter,
+      show: p.show,
+      name: p.name.trim(),
+      repo: p.repo.trim().toLowerCase(),
+      team: p.team === true,
+      light: p.color.light.toUpperCase(),
+      dark: p.color.dark.toUpperCase(),
+      blurb: p.description.trim(),
+      // Stops are drawn in map order whatever order the stack lists them in.
+      stops: Object.keys(STATIONS).filter((id) => stops.includes(id)),
+      also: extras.map(String),
+    };
+  });
+
+  const toolbox = (raw.toolbox ?? []).map((g, i) => {
+    if (typeof g.group !== 'string' || !Array.isArray(g.items) || !g.items.length) fail(`toolbox[${i}] needs a "group" and a list of "items".`);
+    return { group: g.group, items: g.items.map(String) };
+  });
+
+  return { contact, projects, toolbox };
+}
+
+export const PROFILE = loadProfile();
+
+// Every project in profile.json, shown or not: commits are still attributed to each, so the
+// report can fold hidden ones into "other" without a fresh collection.
+export const ALL_LINES = PROFILE.projects;
 
 // Palette law: each product owns one line colour everywhere it appears.
 // Order is the map's, top to bottom, and every list of lines follows it.
-// `repo` matches the repository name (case-insensitive) when counting commits.
-// `stops` must match the stations the line is drawn through in render.mjs; `also` is the rest
-// of the stack, too fine-grained for the map.
-export const LINES = [
-  {
-    id: 'Q', repo: 'resqnote', name: 'ResQNote', light: '#C2185B', dark: '#F2559A',
-    blurb: 'Offline-first app for paramedics to record service data, with voice input and PDF reports.',
-    stops: ['expo', 'express', 'pg'],
-    also: ['WatermelonDB'],
-  },
-  {
-    id: 'G', repo: 'glot', name: 'Glot', light: '#D52B1E', dark: '#FF5A4F',
-    blurb: 'English-learning app for Spanish-speaking adults: guided listening, speaking, reading and writing practice, with AI feedback and evidence-based review.',
-    stops: ['expo', 'astro', 'nest', 'llm', 'pg', 'redis', 'docker', 'gha', 'tf', 'otel'],
-    also: ['Prisma', 'Zod', 'Playwright'],
-  },
-  {
-    id: 'H', repo: 'halt', name: 'Halt', light: '#00843D', dark: '#34C27A',
-    blurb: 'Mobile app for people who spend long hours at a computer: breaks with activities, water and medication reminders around a configurable workday.',
-    stops: ['expo', 'astro', 'nest', 'pg', 'redis', 'docker', 'gha', 'tf', 'otel'],
-    also: ['Prisma', 'Zod'],
-  },
-  {
-    id: 'F', repo: 'feast', name: 'Feast', light: '#D26400', dark: '#FF9640',
-    blurb: 'Meal planning and nutrition app for people who cook at home: use what you have, plan meals, understand what you eat. First market: Mexico.',
-    stops: ['expo', 'astro', 'nest', 'pg', 'redis', 'docker', 'gha', 'tf', 'otel'],
-    also: ['Prisma', 'Zod'],
-  },
-  {
-    id: 'R', repo: 'radark', name: 'Radark', light: '#0061A8', dark: '#4D9CFF',
-    blurb: 'Web app that researches the Mexican market, recommends which products to test with dropshipping, and manages their sales and advertising.',
-    stops: ['react', 'astro', 'nest', 'pg', 'redis', 'docker', 'gha', 'tf', 'otel'],
-    also: ['Vite', 'Prisma', 'Zod'],
-  },
-  {
-    id: 'N', repo: 'novyra', name: 'Novyra', light: '#7B3F98', dark: '#B983E0',
-    team: true,
-    blurb: 'Membership learning platform with diagnostic assessments, video courses and Stripe subscriptions. I built the admin operations (background job queues and retries, AI usage, video processing) and the diagnostics data screens, across the React app and the NestJS API.',
-    stops: ['react', 'astro', 'nest', 'pg', 'redis', 'docker'],
-    also: ['Vite', 'Prisma', 'BullMQ', 'Stripe', 'Claude API', 'S3'],
-  },
-  {
-    id: 'X', repo: 'voltix', name: 'Voltix', light: '#8C5A2B', dark: '#D19A62',
-    blurb: 'Energy monitoring app with consumption charts and location data.',
-    stops: ['flutter', 'supabase', 'pg'],
-    also: ['Dart'],
-  },
-  {
-    id: 'V', repo: 'vortex', name: 'Vortex', light: '#A67C00', dark: '#FFCE3D',
-    blurb: 'Online games web app with analytics reports exported to PDF.',
-    stops: ['tailwind', 'django', 'pg', 'azure', 'vercel'],
-    also: ['Python'],
-  },
-];
+export const LINES = ALL_LINES.filter((l) => l.show);
 
-export const stackOf = (line) => line.stops.flatMap((s) => STATIONS[s]);
+export const stackOf = (line) => line.stops.flatMap(stationNames);
 
 export const technologyCount = () => new Set(LINES.flatMap(stackOf)).size;
 
 export function mapDescription() {
+  const products = LINES.length === 1 ? '1 product' : `${LINES.length} products`;
   return (
-    `Network map: ${LINES.length} products and the ${technologyCount()} technologies they run on. ` +
+    `Network map: ${products} and the ${technologyCount()} technologies they run on. ` +
     LINES.map((l) => `${l.name}: ${stackOf(l).join(', ')}.`).join(' ')
   );
 }
 
-export const lineById = Object.fromEntries(LINES.map((l) => [l.id, l]));
+export const lineById = Object.fromEntries(ALL_LINES.map((l) => [l.id, l]));
 
 export function lineForRepo(name) {
   const key = name.toLowerCase();
-  return LINES.find((l) => l.repo === key)?.id ?? 'other';
+  return ALL_LINES.find((l) => l.repo === key)?.id ?? 'other';
 }
 
 function luminance(hex) {
@@ -228,3 +266,17 @@ export function dayLabel(iso) {
 }
 
 export const fmt = (n) => n.toLocaleString('en-US');
+
+/* ------------------------------------------------------------------ measuring text */
+
+const METRICS = JSON.parse(readFileSync(join(ROOT, 'assets', 'fonts', 'overpass-metrics.json'), 'utf8'));
+
+// Width of a string in the embedded Overpass, in image units. Kerning is left out, so this
+// errs a few units wide, which is the safe side for layout.
+export function measure(content, size, weight = 600, spacing = 0, gap) {
+  const table = METRICS.widths[String(weight)] ?? METRICS.widths['600'];
+  const one = (s) => [...s].reduce((w, ch) => w + (table[ch] ?? METRICS.unitsPerEm * 0.6), 0) * (size / METRICS.unitsPerEm) + spacing * [...s].length;
+  if (!Array.isArray(content)) return one(String(content));
+  const g = gap ?? Math.round(size * 0.45);
+  return content.reduce((w, part, i) => w + one(part) + (i ? 2 * g + one('·') : 0), 0);
+}

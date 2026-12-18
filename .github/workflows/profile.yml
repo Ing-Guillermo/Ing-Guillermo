@@ -6,9 +6,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Editing profile.json (showing or hiding a project, a contact link, the toolbox) redraws
+    # the profile within a minute.
     paths:
+      - "profile.json"
       - "scripts/**"
       - "assets/fonts/**"
+      - "assets/icons/**"
       - ".github/workflows/profile.yml"
 
 permissions:

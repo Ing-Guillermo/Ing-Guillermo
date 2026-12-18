@@ -1,0 +1,104 @@
+{
+  "_help": "Set \"show\": true on a project to put it on the network map and the line guide; false hides it. Commit the change and the Profile cards workflow redraws everything within a minute. Contact links left empty are drawn without a link. \"stack\" takes map stations (ids or names listed in scripts/lib.mjs); \"extras\" is free text.",
+
+  "contact": {
+    "email": "jerezbrocaguille@gmail.com",
+    "linkedin": "",
+    "github": "https://github.com/Ing-Guillermo",
+    "portfolio": ""
+  },
+
+  "projects": [
+    {
+      "show": false,
+      "letter": "Q",
+      "name": "ResQNote",
+      "repo": "resqnote",
+      "color": { "light": "#C2185B", "dark": "#F2559A" },
+      "description": "Offline-first app for paramedics to record service data, with voice input and PDF reports.",
+      "stack": ["expo", "express", "postgresql"],
+      "extras": ["WatermelonDB"]
+    },
+    {
+      "show": false,
+      "letter": "G",
+      "name": "Glot",
+      "repo": "glot",
+      "color": { "light": "#D52B1E", "dark": "#FF5A4F" },
+      "description": "English-learning app for Spanish-speaking adults: guided listening, speaking, reading and writing practice, with AI feedback and evidence-based review.",
+      "stack": ["expo", "astro", "nestjs", "llm-apis", "postgresql", "redis", "docker", "github-actions", "terraform", "opentelemetry"],
+      "extras": ["Prisma", "Zod", "Playwright"]
+    },
+    {
+      "show": false,
+      "letter": "H",
+      "name": "Halt",
+      "repo": "halt",
+      "color": { "light": "#00843D", "dark": "#34C27A" },
+      "description": "Mobile app for people who spend long hours at a computer: breaks with activities, water and medication reminders around a configurable workday.",
+      "stack": ["expo", "astro", "nestjs", "postgresql", "redis", "docker", "github-actions", "terraform", "opentelemetry"],
+      "extras": ["Prisma", "Zod"]
+    },
+    {
+      "show": false,
+      "letter": "F",
+      "name": "Feast",
+      "repo": "feast",
+      "color": { "light": "#D26400", "dark": "#FF9640" },
+      "description": "Meal planning and nutrition app for people who cook at home: use what you have, plan meals, understand what you eat. First market: Mexico.",
+      "stack": ["expo", "astro", "nestjs", "postgresql", "redis", "docker", "github-actions", "terraform", "opentelemetry"],
+      "extras": ["Prisma", "Zod"]
+    },
+    {
+      "show": false,
+      "letter": "R",
+      "name": "Radark",
+      "repo": "radark",
+      "color": { "light": "#0061A8", "dark": "#4D9CFF" },
+      "description": "Web app that researches the Mexican market, recommends which products to test with dropshipping, and manages their sales and advertising.",
+      "stack": ["react", "astro", "nestjs", "postgresql", "redis", "docker", "github-actions", "terraform", "opentelemetry"],
+      "extras": ["Vite", "Prisma", "Zod"]
+    },
+    {
+      "show": false,
+      "letter": "N",
+      "name": "Novyra",
+      "repo": "novyra",
+      "team": true,
+      "color": { "light": "#7B3F98", "dark": "#B983E0" },
+      "description": "Membership learning platform with diagnostic assessments, video courses and Stripe subscriptions. I built the admin operations (background job queues and retries, AI usage, video processing) and the diagnostics data screens, across the React app and the NestJS API.",
+      "stack": ["react", "astro", "nestjs", "postgresql", "redis", "docker"],
+      "extras": ["Vite", "Prisma", "BullMQ", "Stripe", "Claude API", "S3"]
+    },
+    {
+      "show": false,
+      "letter": "X",
+      "name": "Voltix",
+      "repo": "voltix",
+      "color": { "light": "#8C5A2B", "dark": "#D19A62" },
+      "description": "Energy monitoring app with consumption charts and location data.",
+      "stack": ["flutter", "supabase", "postgresql"],
+      "extras": ["Dart"]
+    },
+    {
+      "show": false,
+      "letter": "V",
+      "name": "Vortex",
+      "repo": "vortex",
+      "color": { "light": "#A67C00", "dark": "#FFCE3D" },
+      "description": "Online games web app with analytics reports exported to PDF.",
+      "stack": ["tailwind", "django", "postgresql", "azure", "vercel"],
+      "extras": ["Python"]
+    }
+  ],
+
+  "toolbox": [
+    { "group": "Interfaces", "items": ["Expo (Router, EAS)", "React Native", "Flutter", "React", "Vite", "Next.js", "Astro", "Tailwind CSS", "Bootstrap"] },
+    { "group": "Services", "items": ["NestJS", "Express", "Django", "Prisma", "Zod", "OpenAPI", "BullMQ", "Stripe", "LLM APIs (OpenAI, Groq, Claude)"] },
+    { "group": "Data", "items": ["PostgreSQL", "Redis", "SQLite", "WatermelonDB", "Supabase", "MySQL"] },
+    { "group": "Platform", "items": ["Docker", "GitHub Actions", "Terraform", "DigitalOcean", "Azure", "Vercel", "OpenTelemetry", "Prometheus", "Grafana", "Sentry", "Linux", "Bash"] },
+    { "group": "Languages", "items": ["TypeScript", "JavaScript", "Python", "Dart", "SQL", "PHP", "C++ (Arduino)"] },
+    { "group": "Testing", "items": ["Vitest", "Jest", "Testing Library", "Supertest", "Playwright"] },
+    { "group": "Hardware", "items": ["ESP32", "Arduino", "Raspberry Pi", "Networking"] }
+  ]
+}
