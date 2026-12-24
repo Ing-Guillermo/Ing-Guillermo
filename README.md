@@ -21,7 +21,7 @@ I build complete products: mobile and web apps, the APIs behind them, the infras
 </picture>
 
 <!-- service-report:start -->
-<sub><b>435</b> commits · <b>151</b> pull requests merged · <b>63</b> active days · <b>12</b> repositories (11 private) in the last 12 months · TypeScript 79.5% · JavaScript 13.5%. Generated from the GitHub API on 23 Dec 2026.</sub>
+<sub><b>436</b> commits · <b>151</b> pull requests merged · <b>64</b> active days · <b>13</b> repositories (12 private) in the last 12 months · TypeScript 78.2% · JavaScript 14.8%. Generated from the GitHub API on 24 Dec 2026.</sub>
 <!-- service-report:end -->
 
 <!-- line-guide:start -->
