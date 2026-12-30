@@ -1,6 +1,6 @@
 {
   "login": "Ing-Guillermo",
-  "generatedAt": "2026-12-29T15:16:54.401Z",
+  "generatedAt": "2026-12-30T14:35:21.130Z",
   "months": [
     "2026-01",
     "2026-02",
@@ -16,7 +16,7 @@
     "2026-12"
   ],
   "commits": {
-    "total": 443,
+    "total": 447,
     "byMonth": [
       {
         "month": "2026-01",
@@ -92,13 +92,13 @@
         "month": "2026-12",
         "byLine": {
           "G": 100,
-          "other": 19
+          "other": 23
         }
       }
     ]
   },
   "pullRequests": {
-    "total": 157,
+    "total": 161,
     "byMonth": [
       0,
       0,
@@ -111,11 +111,11 @@
       8,
       16,
       27,
-      106
+      110
     ]
   },
   "activeDays": {
-    "total": 67,
+    "total": 68,
     "byMonth": [
       0,
       0,
@@ -128,7 +128,7 @@
       4,
       16,
       13,
-      17
+      18
     ]
   },
   "repositories": {
@@ -152,26 +152,26 @@
   "languages": [
     {
       "name": "TypeScript",
-      "share": 78.4
+      "share": 79.4
     },
     {
       "name": "JavaScript",
-      "share": 14.8
+      "share": 13.9
     },
     {
       "name": "HTML",
-      "share": 1.6
+      "share": 1.5
     },
     {
       "name": "Astro",
-      "share": 1
-    },
-    {
-      "name": "HCL",
-      "share": 0.8
+      "share": 0.9
     },
     {
       "name": "CSS",
+      "share": 0.9
+    },
+    {
+      "name": "HCL",
       "share": 0.8
     },
     {
@@ -183,12 +183,12 @@
       "share": 0.7
     },
     {
-      "name": "Shell",
-      "share": 0.4
+      "name": "PLpgSQL",
+      "share": 0.5
     },
     {
-      "name": "PLpgSQL",
-      "share": 0.3
+      "name": "Shell",
+      "share": 0.4
     },
     {
       "name": "Dockerfile",
